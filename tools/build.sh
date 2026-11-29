@@ -80,3 +80,6 @@ PY
     echo "  day $day: live"
   fi
 done
+
+# Cookieless PostHog analytics on every page (no re-sealing needed).
+python3 tools/analytics.py "$OUT"
