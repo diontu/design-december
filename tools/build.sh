@@ -38,6 +38,7 @@ mkdir -p "$OUT"
 cp index.html "$OUT/"
 [ -f CNAME ] && cp CNAME "$OUT/"
 [ -d assets ] && cp -R assets "$OUT/"
+[ -d mochi ] && cp -R mochi "$OUT/"
 
 echo "Building at $(date -u -r "$NOW" 2>/dev/null || date -u -d "@$NOW") (NOW=$NOW)"
 for day in $(seq 1 25); do
