@@ -13,20 +13,27 @@
     main { max-width: 960px; margin: 0 auto; padding: 64px 16px 80px; }
     h1 { font-size: clamp(2.2rem, 7vw, 4rem); margin: 0 0 8px; letter-spacing: -0.03em; }
     .sub { color: var(--muted); margin: 0 0 32px; font-size: 1.05rem; }
-    .next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); margin: 0 0 40px; }
-    .next .k { font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-    .next .v { font-variant-numeric: tabular-nums; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 700; letter-spacing: -0.01em; }
+    .today { display: block; padding: 22px 22px 18px; margin: 0 0 32px; border: 2px solid var(--accent); border-radius: 16px; background: var(--card); color: inherit; text-decoration: none; transition: transform .15s; }
+    a.today:hover { transform: translateY(-2px); }
+    .today .k { display: block; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 10px; }
+    .today h2 { margin: 0 0 6px; font-size: clamp(1.6rem, 5vw, 2.2rem); letter-spacing: -0.02em; line-height: 1.1; }
+    .today .line { margin: 0 0 16px; color: var(--muted); font-size: 1.05rem; }
+    .today .go { display: inline-block; padding: 11px 18px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 700; }
+    .today .v { font-variant-numeric: tabular-nums; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 700; letter-spacing: -0.01em; }
+    .today .after { display: block; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+    h2.all { font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 40px 0 12px; }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: middle; animation: pulse 2s ease-in-out infinite; }
     @keyframes pulse { 50% { opacity: .25; } }
-    ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
     li a { display: block; height: 100%; padding: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: inherit; text-decoration: none; transition: transform .15s, border-color .15s; }
     li a:hover { transform: translateY(-2px); border-color: var(--muted); }
     li.locked a { background: var(--locked); }
-    li.locked .num { color: var(--muted); }
+    li.locked .topic { color: var(--muted); }
     li.today a { border-color: var(--accent); }
-    .num { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
-    .label { color: var(--muted); font-size: .85rem; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    li.today .label { color: var(--accent); }
+    .num { font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+    .topic { display: block; font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 6px; line-height: 1.25; }
+    .label { display: block; color: var(--muted); font-size: .88rem; margin-top: 4px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    li.today .num { color: var(--accent); }
     .hello { margin: 0 0 24px; padding: 18px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
     .hello b { display: block; font-size: 1.02rem; margin-bottom: 6px; }
     .hello p { margin: 0 0 8px; color: var(--muted); line-height: 1.55; }
@@ -44,52 +51,69 @@
   <main>
     <h1>Design December</h1>
     <p class="sub">One hands-on design lesson a day until Christmas. Each one shows a UX or psychology idea you can try for yourself. A new day unlocks at 00:00 UTC.</p>
+    <a class="today" id="today" href="/" hidden></a>
     <aside class="hello" aria-label="A note from the maker">
       <b>Hi, I’m Dion 👋</b>
       <p>I’m a dad and a product engineer. I built Design December because the best design ideas are easier to understand when you try them yourself. Each day is a small, hands-on lesson you can finish in a minute.</p>
       <p class="free">It’s completely free. No sign-up, nothing to buy.</p>
     </aside>
     <a class="meet" href="/mochi/"><img src="/assets/favicon.svg" alt=""><div><b>Meet Mochi</b><span>Your guide for all 25 days. Each day, Mochi tries one idea on Planly.</span></div><span class="go">Start here →</span></a>
-    <div class="next" id="next" hidden><span class="k"><span class="dot"></span><span id="next-k"></span></span><span class="v" id="next-v"></span></div>
+    <h2 class="all">All 25 days</h2>
     <ul id="days"></ul>
   </main>
+  <!-- DAYS -->
   <script>
     (function () {
-      var YEAR = 2026, DAYS = 25;
-      var list = document.getElementById('days');
+      var YEAR = 2026, DAYS = 25, INFO = window.DD_DAYS || {};
+      var list = document.getElementById('days'), today = document.getElementById('today');
       var pad = function (n) { return String(n).padStart(2, '0'); };
       var launch = function (d) { return Date.UTC(YEAR, 11, d); };
+      var esc = function (t) { var e = document.createElement('i'); e.textContent = t; return e.innerHTML; };
       var items = [];
       for (var d = 1; d <= DAYS; d++) {
         var li = document.createElement('li');
-        li.innerHTML = '<a href="/' + d + '/"><div class="num">' + pad(d) + '</div><div class="label"></div></a>';
+        li.innerHTML = '<a href="/' + d + '/"><span class="num">Day ' + d + '</span><span class="topic"></span><span class="label"></span></a>';
         list.appendChild(li);
-        items.push({ day: d, li: li, label: li.querySelector('.label') });
+        items.push({ day: d, li: li, topic: li.querySelector('.topic'), label: li.querySelector('.label') });
       }
       function fmt(ms) {
         var t = Math.max(0, Math.floor(ms / 1000));
         var days = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
         return (days ? days + 'd ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
       }
+      var shown = null;
+      function render(latest, next, now) {
+        var key = latest + '/' + (next ? next.day : 0);
+        if (key !== shown) {
+          shown = key;
+          if (latest) {
+            var info = INFO[latest] || {};
+            today.href = '/' + latest + '/';
+            today.innerHTML = '<span class="k"><span class="dot"></span>' + (latest === DAYS ? 'Final day' : 'Today') + ' · Day ' + latest + '</span>' +
+              '<h2>' + esc(info.concept || ('Day ' + latest)) + '</h2>' +
+              (info.line ? '<p class="line">' + esc(info.line) + '</p>' : '') +
+              '<span class="go">Open Day ' + latest + ' →</span><span class="after" id="after"></span>';
+          } else {
+            today.removeAttribute('href');
+            today.innerHTML = '<span class="k"><span class="dot"></span>Day 1 unlocks in</span><span class="v" id="after"></span>';
+          }
+          today.hidden = false;
+        }
+        var after = document.getElementById('after');
+        if (!latest) after.textContent = fmt(launch(1) - now);
+        else after.textContent = next ? 'Day ' + next.day + ' unlocks in ' + fmt(launch(next.day) - now) : 'All 25 days are open. Merry Christmas!';
+      }
       function tick() {
         var now = Date.now(), next = null, latest = null;
         items.forEach(function (it) {
-          var left = launch(it.day) - now;
-          var open = left <= 0;
+          var left = launch(it.day) - now, open = left <= 0, info = INFO[it.day];
           if (open) latest = it.day; else if (!next) next = it;
           it.li.className = open ? '' : 'locked';
-          it.label.textContent = open ? 'Day ' + it.day : fmt(left);
+          it.topic.textContent = open ? (info ? info.concept : 'Open now') : 'Locked';
+          it.label.textContent = open ? (info ? info.line : '') : 'Opens in ' + fmt(left);
         });
-        if (latest) items[latest - 1].li.className = 'today';
-        var box = document.getElementById('next');
-        box.hidden = false;
-        if (next) {
-          document.getElementById('next-k').textContent = 'Day ' + next.day + ' unlocks in';
-          document.getElementById('next-v').textContent = fmt(launch(next.day) - now);
-        } else {
-          document.getElementById('next-k').textContent = 'All 25 days are open';
-          document.getElementById('next-v').textContent = 'Merry Christmas';
-        }
+        if (latest) { items[latest - 1].li.className = 'today'; items[latest - 1].label.textContent = INFO[latest] ? 'Today · ' + INFO[latest].line : 'Today'; }
+        render(latest, next, now);
       }
       tick();
       setInterval(tick, 1000);

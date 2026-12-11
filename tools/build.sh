@@ -82,6 +82,9 @@ PY
   fi
 done
 
+# Label each released day on the homepage (unreleased days stay unlabelled).
+python3 tools/days.py "$OUT"
+
 # Cookieless PostHog analytics on every page (no re-sealing needed).
 python3 tools/analytics.py "$OUT"
 python3 tools/favicon.py "$OUT"
